@@ -1,0 +1,35 @@
+[project]
+name = "syc"
+version = "0.1.0"
+description = "OIDC server for authenticating with multiple Synapse instances"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+	"bcrypt>=5.0.0",
+	"fastapi>=0.136.1",
+	"psycopg>=3.3.4",
+	"pyjwt>=2.12.1",
+	"uvicorn>=0.46.0",
+]
+authors = [
+	{ email = "vel@riseup.net", name = "Helix K" },
+]
+license = "MIT-0"
+
+[tool.ruff]
+target-version = "py314"
+
+[tool.ruff.format]
+indent-style = "tab"
+
+[tool.ruff.lint]
+extend-select = [
+	"FAST",
+	"I001",
+]
+
+[dependency-groups]
+dev = [
+	"ruff>=0.15.12",
+	"ty>=0.0.35",
+]
