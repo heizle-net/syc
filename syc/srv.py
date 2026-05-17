@@ -2,8 +2,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request, Response
 
-from .auth import auth, connect_dbs
-from .cfg import cfg
+from syc.auth import auth, connect_dbs
+from syc.cfg import cfg
 
 
 @asynccontextmanager
@@ -21,7 +21,7 @@ async def oidc_config() -> dict[str, str | list]:
 	issuer = cfg.base_url
 	return {
 		"issuer": issuer,
-		"authorization_endpoint": f"{issuer}/authorise",
+		"authorization_endpoint": cfg.authorisation_url,
 		"token_endpoint": f"{issuer}/token",
 		"userinfo_endpoint": f"{issuer}/ui",
 		"introspection_endpoint": f"{issuer}/introspect",

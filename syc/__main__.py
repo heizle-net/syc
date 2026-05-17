@@ -1,5 +1,5 @@
 from uvicorn import run
 
-from .srv import app
+from syc.srv import app
 
 run(app, port=32959)
