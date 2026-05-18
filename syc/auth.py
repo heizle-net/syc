@@ -6,6 +6,7 @@ import bcrypt
 import jwt
 import psycopg
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
 from syc.cfg import cfg
@@ -70,7 +71,7 @@ async def login_handler(request: Request) -> dict:
 	if nonce:
 		redirect_url += f"&nonce={nonce}"
 
-	return {"redirect_url": redirect_url}
+	return RedirectResponse(redirect_url)
 
 
 @auth.post("/token")
