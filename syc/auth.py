@@ -113,7 +113,12 @@ async def userinfo_handler(request: Request) -> dict:
 		raise HTTPException(status_code=401, detail="No token")
 
 	try:
-		payload = jwt.decode(auth_header[7:], cfg.jwt_secret_key, algorithms=["HS256"])
+		payload = jwt.decode(
+			auth_header[7:],
+			cfg.jwt_secret_key,
+			algorithms=["HS256"],
+			options={"verify_aud": False},
+		)
 		name = payload["sub"][1:].split(":", 1)[0]
 
 		return {
