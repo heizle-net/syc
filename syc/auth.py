@@ -71,7 +71,7 @@ async def login_handler(request: Request) -> dict:
 	if nonce:
 		redirect_url += f"&nonce={nonce}"
 
-	return RedirectResponse(redirect_url)
+	return RedirectResponse(redirect_url, 303)
 
 
 @auth.post("/token")
