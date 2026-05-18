@@ -87,7 +87,7 @@ async def token_handler(request: Request) -> dict:
 
 	user = auth_codes.pop(code)
 
-	now = datetime.utcnow()
+	now = datetime.now()
 	payload = {
 		"exp": int((now + timedelta(days=7)).timestamp()),
 		"nonce": user.nonce,
