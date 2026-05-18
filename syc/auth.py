@@ -110,7 +110,7 @@ async def token_handler(request: Request) -> dict:
 async def userinfo_handler(request: Request) -> dict:
 	auth_header = request.headers.get("authorization")
 	if not auth_header or not auth_header.startswith("Bearer "):
-		raise HTTPException(status_code=403, detail="No token")
+		raise HTTPException(status_code=401, detail="No token")
 
 	try:
 		payload = jwt.decode(auth_header[7:], cfg.jwt_secret_key, algorithms=["HS256"])
