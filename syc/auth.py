@@ -18,7 +18,6 @@ dbs: list[psycopg.AsyncConnection] = []
 
 class User(BaseModel):
 	user_id: str
-	password: str
 	nonce: str | None = None
 
 
@@ -62,7 +61,6 @@ async def login_handler(request: Request) -> dict:
 
 	auth_codes[code] = User(
 		user_id=user_id,
-		password=password,
 		nonce=nonce,
 	)
 
