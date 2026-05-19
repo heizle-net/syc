@@ -48,7 +48,18 @@ async def authenapse(user: str, passwd: str) -> bool:
 		return False
 	for db in dbs:
 		cur: psycopg.AsyncCursor = await db.execute(
-			"SELECT password_hash FROM users WHERE name = %s", [user]
+			"""
+			SELECT password_hash
+			FROM users
+			WHERE name = %s
+			AND deactivated = 0
+			AND shadow_banned = 'f'
+			AND locked = 'f'
+			AND suspended = 'f'
+			AND approved = 't'
+			AND is_guest = 0
+			""",
+			[user],
 		)
 		hash_row = await cur.fetchone()
 		if hash_row is None:
