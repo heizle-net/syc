@@ -1,6 +1,8 @@
+import asyncio
 import base64
 import secrets
 from datetime import datetime, timedelta
+from typing import NoReturn
 
 import bcrypt
 import jwt
@@ -13,17 +15,32 @@ from syc.cfg import cfg
 
 auth = APIRouter()
 auth_codes: dict[str, User] = {}
+auth_codes_lock = asyncio.Lock()
 dbs: list[psycopg.AsyncConnection] = []
 
 
 class User(BaseModel):
 	user_id: str
 	nonce: str | None = None
+	expires_at: int
 
 
-async def connect_dbs() -> None:
+async def expiry_worker() -> NoReturn:
+	while True:
+		await asyncio.sleep(120)
+		now = datetime.now().timestamp()
+		async with auth_codes_lock:
+			expired = [
+				code for code, data in auth_codes.items() if now > data.expires_at
+			]
+			for code in expired:
+				del auth_codes[code]
+
+
+async def kickoff() -> None:
 	for uri in cfg.dbs:
 		dbs.append(await psycopg.AsyncConnection.connect(uri))
+	asyncio.create_task(expiry_worker())
 
 
 async def authenapse(user: str, passwd: str) -> bool:
@@ -58,11 +75,14 @@ async def login_handler(request: Request) -> dict:
 		raise HTTPException(status_code=403, detail="Invalid username or password")
 
 	code = base64.urlsafe_b64encode(secrets.token_bytes(16)).decode().rstrip("=")
+	expires_at = int((datetime.now() + timedelta(minutes=5)).timestamp())
 
-	auth_codes[code] = User(
-		user_id=user_id,
-		nonce=nonce,
-	)
+	async with auth_codes_lock:
+		auth_codes[code] = User(
+			user_id=user_id,
+			nonce=nonce,
+			expires_at=expires_at,
+		)
 
 	separator = "&" if "?" in redirect_uri else "?"
 	redirect_url = f"{redirect_uri}{separator}code={code}&state={state}"
@@ -84,7 +104,13 @@ async def token_handler(request: Request) -> dict:
 	if code not in auth_codes:
 		raise HTTPException(status_code=403, detail="Invalid code")
 
-	user = auth_codes.pop(code)
+	async with auth_codes_lock:
+		user = auth_codes[code]
+		if datetime.now().timestamp() > user.expires_at:
+			del auth_codes[code]
+			raise HTTPException(status_code=403, detail="Code expired")
+
+		user = auth_codes.pop(code)
 
 	now = datetime.now()
 	payload = {

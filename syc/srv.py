@@ -2,13 +2,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request, Response
 
-from syc.auth import auth, connect_dbs
+from syc.auth import auth
+from syc.auth import kickoff as auth_kickoff
 from syc.cfg import cfg
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-	await connect_dbs()
+	await auth_kickoff()
 	yield
 
 
