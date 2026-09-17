@@ -1,7 +1,7 @@
 import asyncio
 import base64
 import secrets
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import NoReturn
 
 import bcrypt
@@ -28,7 +28,7 @@ class User(BaseModel):
 async def expiry_worker() -> NoReturn:
 	while True:
 		await asyncio.sleep(120)
-		now = datetime.now().timestamp()
+		now = datetime.now(UTC).timestamp()
 		async with auth_codes_lock:
 			expired = [
 				code for code, data in auth_codes.items() if now > data.expires_at
@@ -86,7 +86,7 @@ async def login_handler(request: Request) -> dict:
 		raise HTTPException(status_code=403, detail="Invalid username or password")
 
 	code = base64.urlsafe_b64encode(secrets.token_bytes(16)).decode().rstrip("=")
-	expires_at = int((datetime.now() + timedelta(minutes=5)).timestamp())
+	expires_at = int((datetime.now(UTC) + timedelta(minutes=5)).timestamp())
 
 	async with auth_codes_lock:
 		auth_codes[code] = User(
@@ -117,13 +117,13 @@ async def token_handler(request: Request) -> dict:
 
 	async with auth_codes_lock:
 		user = auth_codes[code]
-		if datetime.now().timestamp() > user.expires_at:
+		if datetime.now(UTC).timestamp() > user.expires_at:
 			del auth_codes[code]
 			raise HTTPException(status_code=403, detail="Code expired")
 
 		user = auth_codes.pop(code)
 
-	now = datetime.now()
+	now = datetime.now(UTC)
 	payload = {
 		"exp": int((now + timedelta(days=7)).timestamp()),
 		"nonce": user.nonce,
