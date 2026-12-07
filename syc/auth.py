@@ -16,7 +16,7 @@ from syc.cfg import cfg
 auth = APIRouter()
 auth_codes: dict[str, User] = {}
 auth_codes_lock = asyncio.Lock()
-dbs: dict[str, psycopg.AsyncConnection] = []
+dbs: dict[str, psycopg.AsyncConnection] = {}
 
 
 class User(BaseModel):
