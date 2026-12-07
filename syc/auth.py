@@ -158,10 +158,10 @@ async def userinfo_handler(request: Request) -> dict:
 			algorithms=["HS256"],
 			options={"verify_aud": False},
 		)
-		name = payload["sub"][1:].split(":", 1)[0]
+		name = payload["sub"]
 
 		return {
-			"sub": payload["sub"],
+			"sub": name,
 			"name": name,
 			"first_name": name,
 			"last_name": "",
