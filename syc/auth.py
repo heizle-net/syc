@@ -16,7 +16,7 @@ from syc.cfg import cfg
 auth = APIRouter()
 auth_codes: dict[str, User] = {}
 auth_codes_lock = asyncio.Lock()
-dbs: list[psycopg.AsyncConnection] = []
+dbs: dict[str, psycopg.AsyncConnection] = []
 
 
 class User(BaseModel):
@@ -38,16 +38,17 @@ async def expiry_worker() -> NoReturn:
 
 
 async def kickoff() -> None:
-	for uri in cfg.dbs:
-		dbs.append(await psycopg.AsyncConnection.connect(uri))
+	for server_name, uri in cfg.dbs.items():
+		dbs[server_name] = await psycopg.AsyncConnection.connect(uri)
 	asyncio.create_task(expiry_worker())
 
 
-async def authenapse(user: str, passwd: str) -> bool:
-	if not user.startswith("@") or ":" not in user:
-		return False
-	for db in dbs:
-		cur: psycopg.AsyncCursor = await db.execute(
+async def authenticate(
+	localpart: str, passwd: str | None = None, existence_check: bool = False
+) -> bool:
+	for server_name, connection in dbs.items():
+		user = f"@{localpart}:{server_name}"
+		cur: psycopg.AsyncCursor = await connection.execute(
 			"""
 			SELECT password_hash
 			FROM users
@@ -64,7 +65,9 @@ async def authenapse(user: str, passwd: str) -> bool:
 		hash_row = await cur.fetchone()
 		if hash_row is None:
 			continue
-		if bcrypt.checkpw(passwd.encode("utf-8"), hash_row[0].encode("utf-8")):
+		if existence_check or bcrypt.checkpw(
+			passwd.encode("utf-8"), hash_row[0].encode("utf-8")
+		):
 			return True
 	return False
 
@@ -82,7 +85,7 @@ async def login_handler(request: Request) -> dict:
 	if not user_id or not password or not redirect_uri:
 		raise HTTPException(status_code=400, detail="Missing parameters")
 
-	if not (await authenapse(user_id, password)):
+	if not (await authenticate(user_id, password)):
 		raise HTTPException(status_code=403, detail="Invalid username or password")
 
 	code = base64.urlsafe_b64encode(secrets.token_bytes(16)).decode().rstrip("=")

@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from syc.auth import auth
 from syc.auth import kickoff as auth_kickoff
 from syc.cfg import cfg
+from syc.prosody import prosody
 
 
 @asynccontextmanager
@@ -15,6 +16,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 app.include_router(auth)
+app.include_router(prosody)
 
 
 @app.get("/.well-known/openid-configuration")
