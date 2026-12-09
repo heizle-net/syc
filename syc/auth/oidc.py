@@ -4,19 +4,18 @@ import secrets
 from datetime import UTC, datetime, timedelta
 from typing import NoReturn
 
-import bcrypt
 import jwt
-import psycopg
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
 from syc.cfg import cfg
 
-auth = APIRouter()
+from .authentication import authenticate
+
+router = APIRouter()
 auth_codes: dict[str, User] = {}
 auth_codes_lock = asyncio.Lock()
-dbs: dict[str, psycopg.AsyncConnection] = {}
 
 
 class User(BaseModel):
@@ -38,49 +37,18 @@ async def expiry_worker() -> NoReturn:
 
 
 async def kickoff() -> None:
-	for server_name, uri in cfg.dbs.items():
-		dbs[server_name] = await psycopg.AsyncConnection.connect(uri)
 	asyncio.create_task(expiry_worker())
 
 
-async def authenticate(
-	localpart: str, passwd: str | None = None, existence_check: bool = False
-) -> bool:
-	for server_name, connection in dbs.items():
-		user = f"@{localpart}:{server_name}"
-		cur: psycopg.AsyncCursor = await connection.execute(
-			"""
-			SELECT password_hash
-			FROM users
-			WHERE name = %s
-			AND deactivated = 0
-			AND shadow_banned = 'f'
-			AND locked = 'f'
-			AND suspended = 'f'
-			AND approved = 't'
-			AND is_guest = 0
-			""",
-			[user],
-		)
-		hash_row = await cur.fetchone()
-		if hash_row is None:
-			continue
-		if existence_check or bcrypt.checkpw(
-			passwd.encode("utf-8"), hash_row[0].encode("utf-8")
-		):
-			return True
-	return False
-
-
-@auth.post("/login")
-async def login_handler(request: Request) -> dict:
+@router.post("/oidc/login")
+async def login_handler(request: Request) -> RedirectResponse:
 	data = await request.form()
 
-	user_id = data.get("user_id")
-	password = data.get("password")
-	redirect_uri = data.get("redirect_uri")
-	state = data.get("state", "")
-	nonce = data.get("nonce")
+	user_id: str = data.get("user_id")  # type: ignore
+	password: str = data.get("password")  # type: ignore
+	redirect_uri: str = data.get("redirect_uri")  # type: ignore
+	state: str = data.get("state", "")  # type: ignore
+	nonce: str = data.get("nonce")  # type: ignore
 
 	if not user_id or not password or not redirect_uri:
 		raise HTTPException(status_code=400, detail="Missing parameters")
@@ -106,12 +74,12 @@ async def login_handler(request: Request) -> dict:
 	return RedirectResponse(redirect_url, 303)
 
 
-@auth.post("/token")
+@router.post("/oidc/token")
 async def token_handler(request: Request) -> dict:
 	data = await request.form()
 
-	code = data.get("code")
-	client_id = data.get("client_id")
+	code: str = data.get("code")  # type: ignore
+	client_id: str = data.get("client_id")  # type: ignore
 
 	if not code or not client_id:
 		raise HTTPException(status_code=400, detail="Missing code or client_id")
@@ -136,7 +104,7 @@ async def token_handler(request: Request) -> dict:
 		"aud": client_id,
 	}
 
-	token = jwt.encode(payload, cfg.jwt_secret_key, algorithm="HS256")
+	token = jwt.encode(payload, cfg.oidc.jwt_secret_key, algorithm="HS256")
 
 	return {
 		"id_token": token,
@@ -145,7 +113,7 @@ async def token_handler(request: Request) -> dict:
 	}
 
 
-@auth.get("/ui")
+@router.get("/oidc/ui")
 async def userinfo_handler(request: Request) -> dict:
 	auth_header = request.headers.get("authorization")
 	if not auth_header or not auth_header.startswith("Bearer "):
@@ -154,7 +122,7 @@ async def userinfo_handler(request: Request) -> dict:
 	try:
 		payload = jwt.decode(
 			auth_header[7:],
-			cfg.jwt_secret_key,
+			cfg.oidc.jwt_secret_key,
 			algorithms=["HS256"],
 			options={"verify_aud": False},
 		)
@@ -169,3 +137,17 @@ async def userinfo_handler(request: Request) -> dict:
 		}
 	except jwt.InvalidTokenError:
 		raise HTTPException(status_code=403, detail="Invalid token")
+
+
+@router.get("/.well-known/openid-configuration")
+async def oidc_config() -> dict[str, str | list]:
+	issuer = cfg.base_url
+	return {
+		"issuer": issuer,
+		"authorization_endpoint": cfg.oidc.authorisation_url,
+		"token_endpoint": f"{issuer}/oidc/token",
+		"userinfo_endpoint": f"{issuer}/oidc/ui",
+		"response_types_supported": ["code"],
+		"subject_types_supported": ["public"],
+		"id_token_signing_alg_values_supported": ["HS256"],
+	}

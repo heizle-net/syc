@@ -2,12 +2,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Response
 
-from syc.auth import authenticate
+from syc.auth.authentication import authenticate
 
-prosody = APIRouter(prefix="/prosody_http_auth")
+router = APIRouter(prefix="/prosody_http_auth")
 
 
-@prosody.get("/check_password")
+@router.get("/check_password")
 async def check_password(user: str, pass_: Annotated[str | None, Query(alias="pass")]):
 	return Response(
 		str(await authenticate(user, pass_)).lower(),
@@ -16,7 +16,7 @@ async def check_password(user: str, pass_: Annotated[str | None, Query(alias="pa
 	)
 
 
-@prosody.get("/user_exists")
+@router.get("/user_exists")
 async def user_exists(user: str):
 	return Response(
 		str(await authenticate(user, None, True)).lower(),

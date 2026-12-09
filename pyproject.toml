@@ -7,6 +7,7 @@ requires-python = ">=3.14"
 dependencies = [
 	"bcrypt>=5.0.0",
 	"fastapi>=0.136.1",
+	"ldaptor>=26.0.0",
 	"psycopg>=3.3.4",
 	"pyjwt>=2.12.1",
 	"uvicorn>=0.46.0",

@@ -3,13 +3,36 @@ import tomllib
 from pydantic import BaseModel
 
 
+class LDAPConfig(BaseModel):
+	enabled: bool = False
+	port: int = 389
+
+
+class OIDCConfig(BaseModel):
+	enabled: bool = False
+	jwt_secret_key: str = ""
+	authorisation_url: str = ""
+
+
 class Config(BaseModel):
 	base_url: str
-	jwt_secret_key: str
-	authorisation_url: str
+
+	oidc: OIDCConfig = {}  # type: ignore
+	ldap: LDAPConfig = {}  # type: ignore
+
+	# Matrix server name => Synapse PostgreSQL database URI
 	dbs: dict[str, str]
+
+
+def _validate(cfg) -> None:
+	if cfg.oidc.enabled and not (
+		cfg.oidc.authorisation_url and cfg.oidc.jwt_secret_key
+	):
+		print("One of [jwt_secret_key,authorisation_url] is missing from oidc dict.")
+		raise SystemExit(1)
 
 
 with open("/etc/syc.toml", "rb") as f:
 	cfg = Config(**tomllib.load(f))
+	_validate(cfg)
 del f
