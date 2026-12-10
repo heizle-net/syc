@@ -1,0 +1,16 @@
+[book]
+title = "syc"
+authors = ["vel"]
+language = "en"
+src = "docs"
+
+[build]
+create-missing = false
+
+[output.html]
+edit-url-template = "https://gitea.heizle.net/matrix/syc/_edit/master/{path}"
+no-section-label = true
+git-repository-url = "https://gitea.heizle.net/matrix/syc"
+site-url = "/syc/"
+git-repository-icon = "fab-git-alt"
+preferred-dark-theme = "ayu"
