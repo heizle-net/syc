@@ -1,4 +1,5 @@
 import asyncio
+import logging
 
 from ldaptor.protocols.ldap import ldapserver
 from ldaptor.protocols.ldap.distinguishedname import (
@@ -7,6 +8,8 @@ from ldaptor.protocols.ldap.distinguishedname import (
 )
 from ldaptor.protocols.pureldap import (
 	LDAPBindResponse,
+	LDAPSearchResultDone,
+	LDAPSearchResultEntry,
 )
 from twisted.internet import asyncioreactor
 
@@ -16,6 +19,8 @@ from twisted.internet.defer import Deferred
 
 from syc.auth.authentication import authenticate
 from syc.cfg import cfg
+
+logger = logging.getLogger(__name__)
 
 
 def localpart_from_dn(dn: str | DistinguishedName) -> str | None:
@@ -54,11 +59,51 @@ class LDAPServer(ldapserver.BaseLDAPServer):
 		ok = await authenticate(localpart, password)
 
 		if ok:
+			self._bound_as = localpart
 			return LDAPBindResponse(resultCode=0)
 
 		return LDAPBindResponse(
 			resultCode=49, errorMessage="Invalid username or password"
 		)
+
+	def handle_LDAPSearchRequest(self, request, controls, reply):
+		task = asyncio.ensure_future(self._search(request, reply))
+		return Deferred.fromFuture(task)
+
+	async def _search(self, request, reply):
+		if not getattr(self, "_bound_as", None):
+			return LDAPSearchResultDone(resultCode=50)
+
+		base = (
+			request.baseObject.decode()
+			if isinstance(request.baseObject, bytes)
+			else str(request.baseObject)
+		)
+		if base and not base.lower().endswith(cfg.ldap.base_dn.lower()):
+			return LDAPSearchResultDone(resultCode=32)
+
+		wanted = {
+			a.decode().lower() if isinstance(a, bytes) else a.lower()
+			for a in (request.attributes or [])
+		}
+
+		attrs = {
+			"objectClass": ["inetOrgPerson"],
+			"uid": [self._bound_as],
+			"cn": [self._bound_as],
+		}
+
+		if wanted and "*" not in wanted:
+			attrs = {k: v for k, v in attrs.items() if k.lower() in wanted}
+
+		reply(
+			LDAPSearchResultEntry(
+				objectName=f"uid={self._bound_as},ou=users,{cfg.ldap.base_dn}",
+				attributes=list(attrs.items()),
+			)
+		)
+
+		return LDAPSearchResultDone(resultCode=0)
 
 
 class LDAPServerFactory(protocol.ServerFactory):

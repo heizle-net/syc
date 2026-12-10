@@ -6,6 +6,7 @@ from pydantic import BaseModel
 class LDAPConfig(BaseModel):
 	enabled: bool = False
 	port: int = 389
+	base_dn: str = ""
 
 
 class OIDCConfig(BaseModel):
@@ -29,6 +30,10 @@ def _validate(cfg) -> None:
 		cfg.oidc.authorisation_url and cfg.oidc.jwt_secret_key
 	):
 		print("One of [jwt_secret_key,authorisation_url] is missing from oidc dict.")
+		raise SystemExit(1)
+
+	if cfg.ldap.enabled and not cfg.ldap.base_dn:
+		print("ldap.base_dn is required")
 		raise SystemExit(1)
 
 
