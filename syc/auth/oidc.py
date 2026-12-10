@@ -15,6 +15,7 @@
 #
 import asyncio
 import base64
+import logging
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import NoReturn
@@ -27,11 +28,12 @@ from pydantic import BaseModel
 
 from syc.cfg import cfg
 
-from .authentication import authenticate
+from .authentication import authenticate, get_email
 
-router = APIRouter()
 auth_codes: dict[str, User] = {}
 auth_codes_lock = asyncio.Lock()
+router = APIRouter()
+logger = logging.getLogger("uvicorn")
 
 
 class User(BaseModel):
@@ -94,6 +96,8 @@ async def login_handler(request: Request) -> RedirectResponse:
 	if nonce:
 		redirect_url += f"&{urlencode({'nonce': nonce})}"
 
+	logger.info("OIDC: Authenticated as %r", user_id)
+
 	return RedirectResponse(redirect_url, 303)
 
 
@@ -127,7 +131,14 @@ async def token_handler(request: Request) -> dict:
 		"aud": client_id,
 	}
 
+	email = await get_email(user.user_id)
+	if email:
+		payload["email"] = email
+		payload["email_verified"] = True
+
 	token = jwt.encode(payload, cfg.oidc.jwt_secret_key, algorithm="HS256")
+
+	logger.info("OIDC: JWT issued for %r", user.user_id)
 
 	return {
 		"id_token": token,
@@ -151,13 +162,22 @@ async def userinfo_handler(request: Request) -> dict:
 		)
 		name = payload["sub"]
 
-		return {
+		response = {
 			"sub": name,
 			"name": name,
 			"first_name": name,
 			"last_name": "",
 			"nickname": name,
 		}
+
+		email = payload.get("email")
+		if isinstance(email, str):
+			response["email"] = email
+			response["email_verified"] = True
+
+		logger.info("OIDC: User info requested for %r", name)
+
+		return response
 	except jwt.InvalidTokenError:
 		raise HTTPException(status_code=403, detail="Invalid token")
 

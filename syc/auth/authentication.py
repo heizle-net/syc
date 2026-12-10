@@ -83,3 +83,21 @@ async def authenticate(
 				"password must not be None if this is not an existence check"
 			)
 	return False
+
+
+async def get_email(localpart: str) -> str | None:
+	for server_name, pool in pools.items():
+		user = f"@{localpart}:{server_name}"
+		async with pool.connection() as connection:
+			cur = await connection.execute(
+				"""
+				SELECT address
+				FROM user_threepids
+				WHERE user_id = %s
+				AND medium = 'email'
+				""",
+				[user],
+			)
+			email_row = await cur.fetchone()
+		if email_row:
+			return email_row[0]
