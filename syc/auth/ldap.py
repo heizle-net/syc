@@ -1,3 +1,5 @@
+import asyncio
+
 from ldaptor.protocols.ldap import ldapserver
 from ldaptor.protocols.ldap.distinguishedname import (
 	DistinguishedName,
@@ -10,7 +12,7 @@ from twisted.internet import asyncioreactor
 
 asyncioreactor.install()
 from twisted.internet import protocol, reactor
-from twisted.internet.defer import ensureDeferred
+from twisted.internet.defer import Deferred
 
 from syc.auth.authentication import authenticate
 from syc.cfg import cfg
@@ -38,7 +40,8 @@ class LDAPServer(ldapserver.BaseLDAPServer):
 		dn = request.dn.decode() if isinstance(request.dn, bytes) else str(request.dn)
 		password = request.auth
 		password = password.decode() if isinstance(password, bytes) else str(password)
-		return ensureDeferred(self._bind(dn, password))
+		task = asyncio.ensure_future(self._bind(dn, password))
+		return Deferred.fromFuture(task)
 
 	async def _bind(self, dn, password):
 		if dn == "":
