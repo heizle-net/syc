@@ -2,16 +2,17 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request, Response
 
-from syc.auth import kickoff, routers
+from syc.auth import routers, shutdown, startup
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-	await kickoff()
+	await startup()
 	yield
+	await shutdown()
 
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(lifespan=lifespan, openapi_url=None)
 for router in routers:
 	app.include_router(router)
 

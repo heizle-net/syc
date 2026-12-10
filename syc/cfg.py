@@ -15,17 +15,23 @@ class OIDCConfig(BaseModel):
 	authorisation_url: str = ""
 
 
+class ProsodyHTTPAuthConfig(BaseModel):
+	enabled: bool = False
+
+
 class Config(BaseModel):
 	base_url: str
+	password_pepper: str | None = None
 
-	oidc: OIDCConfig = {}  # type: ignore
-	ldap: LDAPConfig = {}  # type: ignore
+	oidc: OIDCConfig = OIDCConfig()
+	ldap: LDAPConfig = LDAPConfig()
+	prosody_http_auth: ProsodyHTTPAuthConfig = ProsodyHTTPAuthConfig()
 
 	# Matrix server name => Synapse PostgreSQL database URI
 	dbs: dict[str, str]
 
 
-def _validate(cfg) -> None:
+def _validate(cfg: Config) -> None:
 	if cfg.oidc.enabled and not (
 		cfg.oidc.authorisation_url and cfg.oidc.jwt_secret_key
 	):

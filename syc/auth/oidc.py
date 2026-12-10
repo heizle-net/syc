@@ -3,6 +3,7 @@ import base64
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import NoReturn
+from urllib.parse import urlencode
 
 import jwt
 from fastapi import APIRouter, HTTPException, Request
@@ -36,7 +37,7 @@ async def expiry_worker() -> NoReturn:
 				del auth_codes[code]
 
 
-async def kickoff() -> None:
+async def startup() -> None:
 	asyncio.create_task(expiry_worker())
 
 
@@ -74,9 +75,9 @@ async def login_handler(request: Request) -> RedirectResponse:
 	separator = "&" if "?" in redirect_uri else "?"
 	redirect_url = f"{redirect_uri}{separator}code={code}"
 	if state:
-		redirect_url += f"&state={state}"
+		redirect_url += f"&{urlencode({'state': state})}"
 	if nonce:
-		redirect_url += f"&nonce={nonce}"
+		redirect_url += f"&{urlencode({'nonce': nonce})}"
 
 	return RedirectResponse(redirect_url, 303)
 

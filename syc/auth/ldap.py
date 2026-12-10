@@ -107,10 +107,10 @@ class LDAPServer(ldapserver.BaseLDAPServer):
 
 
 class LDAPServerFactory(protocol.ServerFactory):
-	protocol = LDAPServer
+	protocol = LDAPServer  # ty: ignore[invalid-assignment]
 
 
-async def kickoff() -> None:
-	reactor.listenTCP(cfg.ldap.port, LDAPServerFactory())  # ty: ignore[invalid-argument-type]
+async def startup() -> None:
+	reactor.listenTCP(cfg.ldap.port, LDAPServerFactory(), interface="127.0.0.1")  # ty: ignore[invalid-argument-type]
 	reactor.startRunning(installSignalHandlers=False)
 	print(f"LDAP listening on port {cfg.ldap.port}")
