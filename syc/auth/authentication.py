@@ -14,6 +14,7 @@
 # limitations under the License.
 #
 import asyncio
+import unicodedata
 
 import bcrypt
 from psycopg_pool import AsyncConnectionPool
@@ -45,8 +46,21 @@ async def shutdown() -> None:
 async def authenticate(
 	localpart: str, passwd: str | None = None, existence_check: bool = False
 ) -> bool:
-	if cfg.password_pepper is not None and passwd is not None:
-		passwd = passwd + cfg.password_pepper
+	async def _do_validate_hash(password: str, pw_hash: str) -> bool:
+		pw = unicodedata.normalize("NFKC", password)
+
+		bytes_to_hash = pw.encode("utf8")
+		if cfg.password_pepper:
+			bytes_to_hash += cfg.password_pepper.encode("utf8")
+		if len(bytes_to_hash) > 72:
+			bytes_to_hash = bytes_to_hash[:72]
+
+		return await asyncio.to_thread(
+			bcrypt.checkpw,
+			bytes_to_hash,
+			pw_hash.encode("ascii"),
+		)
+
 	for server_name, pool in pools.items():
 		user = f"@{localpart}:{server_name}"
 		async with pool.connection() as connection:
@@ -71,13 +85,8 @@ async def authenticate(
 		if existence_check:
 			return True
 		if passwd is not None:
-			try:
-				if await asyncio.to_thread(
-					bcrypt.checkpw, passwd.encode("utf-8"), hash_row[0].encode("utf-8")
-				):
-					return True
-			except ValueError:  # password too long
-				continue
+			if await _do_validate_hash(passwd, hash_row[0]):
+				return True
 		else:
 			raise TypeError(
 				"password must not be None if this is not an existence check"
