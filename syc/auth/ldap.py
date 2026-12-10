@@ -64,5 +64,5 @@ class LDAPServerFactory(protocol.ServerFactory):
 
 async def kickoff() -> None:
 	reactor.listenTCP(cfg.ldap.port, LDAPServerFactory())  # ty: ignore[invalid-argument-type]
+	reactor.startRunning(installSignalHandlers=False)
 	print(f"LDAP listening on port {cfg.ldap.port}")
-	reactor.run()  # ty: ignore[too-many-positional-arguments]
