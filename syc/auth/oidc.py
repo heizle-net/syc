@@ -40,15 +40,20 @@ async def kickoff() -> None:
 	asyncio.create_task(expiry_worker())
 
 
+def _sf(data, key: str) -> str | None:
+	value = data.get(key)
+	return value if isinstance(value, str) else None
+
+
 @router.post("/oidc/login")
 async def login_handler(request: Request) -> RedirectResponse:
 	data = await request.form()
 
-	user_id: str = data.get("user_id")  # type: ignore
-	password: str = data.get("password")  # type: ignore
-	redirect_uri: str = data.get("redirect_uri")  # type: ignore
-	state: str = data.get("state", "")  # type: ignore
-	nonce: str = data.get("nonce")  # type: ignore
+	user_id = _sf(data, "user_id")
+	password = _sf(data, "password")
+	redirect_uri = _sf(data, "redirect_uri")
+	state = _sf(data, "state")
+	nonce = _sf(data, "nonce")
 
 	if not user_id or not password or not redirect_uri:
 		raise HTTPException(status_code=400, detail="Missing parameters")
@@ -67,7 +72,9 @@ async def login_handler(request: Request) -> RedirectResponse:
 		)
 
 	separator = "&" if "?" in redirect_uri else "?"
-	redirect_url = f"{redirect_uri}{separator}code={code}&state={state}"
+	redirect_url = f"{redirect_uri}{separator}code={code}"
+	if state:
+		redirect_url += f"&state={state}"
 	if nonce:
 		redirect_url += f"&nonce={nonce}"
 
@@ -78,8 +85,8 @@ async def login_handler(request: Request) -> RedirectResponse:
 async def token_handler(request: Request) -> dict:
 	data = await request.form()
 
-	code: str = data.get("code")  # type: ignore
-	client_id: str = data.get("client_id")  # type: ignore
+	code = _sf(data, "code")
+	client_id = _sf(data, "client_id")
 
 	if not code or not client_id:
 		raise HTTPException(status_code=400, detail="Missing code or client_id")
