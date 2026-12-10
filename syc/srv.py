@@ -8,13 +8,13 @@ from syc.auth import routers, shutdown, startup
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 	await startup()
+	for router in routers:
+		app.include_router(router)
 	yield
 	await shutdown()
 
 
 app = FastAPI(lifespan=lifespan, openapi_url=None)
-for router in routers:
-	app.include_router(router)
 
 
 @app.exception_handler(404)
