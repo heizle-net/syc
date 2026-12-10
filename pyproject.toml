@@ -10,6 +10,7 @@ dependencies = [
 	"ldaptor>=26.0.0",
 	"psycopg>=3.3.4",
 	"pyjwt>=2.12.1",
+	"python-multipart>=0.0.34",
 	"uvicorn>=0.46.0",
 ]
 authors = [
