@@ -1,7 +1,7 @@
 [project]
 name = "syc"
 version = "0.1.0"
-description = "OIDC server for authenticating with multiple Synapse instances"
+description = "Server for authenticating with multiple Synapse instances"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
@@ -15,9 +15,9 @@ dependencies = [
 	"uvicorn>=0.56.0",
 ]
 authors = [
-	{ email = "vel@riseup.net", name = "Helix K" },
+	{ email = "vel@riseup.net", name = "vel" },
 ]
-license = "MIT-0"
+license = "Apache-2.0"
 
 [tool.ruff]
 target-version = "py314"
@@ -29,6 +29,7 @@ indent-style = "tab"
 extend-select = [
 	"FAST",
 	"I001",
+	"CPY",
 ]
 
 [dependency-groups]
