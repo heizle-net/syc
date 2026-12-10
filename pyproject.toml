@@ -1,7 +1,7 @@
 [project]
 name = "syc"
 version = "0.1.0"
-description = "Server for authenticating with multiple Synapse instances"
+description = "Multi-protocol server for authenticating with multiple Synapse instances"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
