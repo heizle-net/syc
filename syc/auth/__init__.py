@@ -1,5 +1,6 @@
 from syc.cfg import cfg
 
+from .authentication import kickoff as authentication_kickoff
 from .prosody import router as prosody_router
 
 routers = [
@@ -18,3 +19,5 @@ async def kickoff() -> None:
 		from .ldap import kickoff as ldap_kickoff
 
 		await ldap_kickoff()
+
+	await authentication_kickoff()
