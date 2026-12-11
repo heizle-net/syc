@@ -1,0 +1,16 @@
+[Unit]
+Description=syc
+After=network.target
+After=postgresql.service
+
+[Service]
+Type=simple
+User=syc
+Group=syc
+ExecStart=/usr/bin/python3 -m syc
+Restart=no
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target
