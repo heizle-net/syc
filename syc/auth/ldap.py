@@ -129,7 +129,7 @@ class LDAPServer(ldapserver.BaseLDAPServer):
 				return
 			email = await get_email(self._bound_as)
 			if email:
-				attrs["mail"] = email
+				attrs["mail"] = [email]
 
 		if wanted and "*" not in wanted:
 			if "mail" in wanted:
