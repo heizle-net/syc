@@ -37,6 +37,10 @@ Sample:
 "example.net" = "postgresql://synapse2:alsosupersecret@127.0.0.2:5432/synapse_net"
 ```
 
+> [!TIP]
+> Ensure that users cannot exist on multiple of the configured databases.
+> This prevents account takeover.
+
 ## OIDC (`oidc`)
 
 An OIDC provider. HTTP paths are under `/oidc` and `/.well-known/openid-configuration`.
