@@ -25,14 +25,14 @@ router = APIRouter(prefix="/prosody_http_auth")
 
 @router.get("/check_password")
 async def check_password(
-	user: str, pass_: Annotated[str | None, Query(alias="pass")], server_name: str
+	user: str, pass_: Annotated[str | None, Query(alias="pass")], server: str
 ):
 	return Response(
 		str(
 			await authenticate(
 				user,
 				pass_,
-				server_name=(server_name if cfg.prosody_http_auth.match_server_name else None),
+				server_name=(server if cfg.prosody_http_auth.match_server_name else None),
 			)
 		).lower(),
 		200,
@@ -41,14 +41,14 @@ async def check_password(
 
 
 @router.get("/user_exists")
-async def user_exists(user: str, server_name: str):
+async def user_exists(user: str, server: str):
 	return Response(
 		str(
 			await authenticate(
 				user,
 				None,
 				True,
-				(server_name if cfg.prosody_http_auth.match_server_name else None),
+				(server if cfg.prosody_http_auth.match_server_name else None),
 			)
 		).lower(),
 		200,
