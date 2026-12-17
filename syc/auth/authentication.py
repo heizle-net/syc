@@ -44,7 +44,10 @@ async def shutdown() -> None:
 
 
 async def authenticate(
-	localpart: str, passwd: str | None = None, existence_check: bool = False
+	localpart: str,
+	passwd: str | None = None,
+	existence_check: bool = False,
+	server_name: str | None = None,
 ) -> bool:
 	async def _do_validate_hash(password: str, pw_hash: str) -> bool:
 		pw = unicodedata.normalize("NFKC", password)
@@ -61,8 +64,16 @@ async def authenticate(
 			pw_hash.encode("ascii"),
 		)
 
-	for server_name, pool in pools.items():
-		user = f"@{localpart}:{server_name}"
+	if server_name is None:
+		targets = list(pools.items())
+	else:
+		pool = pools.get(server_name)
+		if pool is None:
+			return False
+		targets = [(server_name, pool)]
+
+	for name, pool in targets:
+		user = f"@{localpart}:{name}"
 		async with pool.connection() as connection:
 			cur = await connection.execute(
 				"""

@@ -32,6 +32,7 @@ class OIDCConfig(BaseModel):
 
 class ProsodyHTTPAuthConfig(BaseModel):
 	enabled: bool = False
+	match_server_name: bool = False
 
 
 class Config(BaseModel):

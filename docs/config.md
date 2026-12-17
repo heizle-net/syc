@@ -59,6 +59,7 @@ community module. HTTP paths are under `/prosody_http_auth`.
 | Key | Required | Type | Description | Example | Default |
 |:-|:-|:-|:-|:-|:-|
 | `enabled` | No | `bool` | Whether or not to enable Prosody HTTP authentication. | `true` | `false` |
+| `match_server_name` | No | `bool` | Whether or not to match the Matrix server name or to only use the localpart. | `true` | `false` |
 
 ## LDAP (`ldap`)
 
