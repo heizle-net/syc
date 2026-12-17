@@ -32,6 +32,9 @@ extend-select = [
 	"CPY",
 ]
 
+[tool.setuptools]
+packages = ["syc"]
+
 [dependency-groups]
 dev = [
 	"ruff>=0.17.6",
